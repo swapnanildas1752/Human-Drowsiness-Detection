@@ -68,3 +68,37 @@ class DemoTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 demo.run(Mock(), camera=0)
             capture.return_value.release.assert_called_once()
+
+    def test_largest_face_switch_clears_alert_and_score(self):
+        first_face = (5, 5, 60, 60)
+        next_face = (100, 10, 80, 80)
+        faces, eyes, alarm = Mock(), Mock(), Mock()
+        faces.detectMultiScale.side_effect = [[first_face]] * 16 + [[first_face, next_face]]
+        crops = np.zeros((2, 24, 24, 1), np.float32)
+        with patch.object(demo, "load_detectors", return_value=(faces, eyes, eyes)), \
+             patch.object(demo, "eye_pair", return_value=crops), \
+             patch("cv2.VideoCapture") as capture, patch("cv2.imshow"), \
+             patch("cv2.putText", wraps=cv2.putText) as label, patch("cv2.destroyAllWindows"), \
+             patch("cv2.waitKey", side_effect=[-1] * 16 + [ord("q")]):
+            capture.return_value.read.side_effect = lambda: (True, np.zeros((120, 220, 3), np.uint8))
+            demo.run(Mock(return_value=CLOSED), camera=0, alarm=alarm)
+        self.assertEqual(label.call_args.args[1], "Closed   Score 1")
+        alarm.play.assert_called_once()
+        alarm.stop.assert_called_once()
+
+    def test_alert_snapshot_includes_border_and_score(self):
+        faces, eyes = Mock(), Mock()
+        faces.detectMultiScale.return_value = [(5, 5, 60, 60)]
+        crops = np.zeros((2, 24, 24, 1), np.float32)
+        with TemporaryDirectory() as folder, \
+             patch.object(demo, "load_detectors", return_value=(faces, eyes, eyes)), \
+             patch.object(demo, "eye_pair", return_value=crops), \
+             patch("cv2.VideoCapture") as capture, patch("cv2.imshow") as display, \
+             patch("cv2.destroyAllWindows"), patch("cv2.waitKey", side_effect=[-1] * 15 + [ord("q")]):
+            capture.return_value.read.side_effect = lambda: (True, np.zeros((120, 220, 3), np.uint8))
+            snapshot = Path(folder) / "alert.png"
+            demo.run(Mock(return_value=CLOSED), camera=0, snapshot=snapshot)
+            saved = cv2.imread(str(snapshot))
+            self.assertTrue(np.array_equal(saved, display.call_args.args[1]))
+            self.assertTrue(np.array_equal(saved[0, 0], [0, 0, 255]))
+            self.assertTrue(saved[-40:-10, 12:200].any())

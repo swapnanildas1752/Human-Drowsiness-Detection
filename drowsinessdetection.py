@@ -51,9 +51,20 @@ def update_score(score, predictions):
     return max(0, score - 1), "Open"
 
 
+def same_face_region(previous, current):
+    x1, y1, w1, h1 = previous
+    x2, y2, w2, h2 = current
+    width = max(0, min(x1 + w1, x2 + w2) - max(x1, x2))
+    height = max(0, min(y1 + h1, y2 + h2) - max(y1, y2))
+    overlap = width * height
+    union = w1 * h1 + w2 * h2 - overlap
+    return union > 0 and overlap / union >= 0.5
+
+
 def run(model, camera, alarm=None, snapshot=None):
     faces, left, right = load_detectors()
     score = 0
+    previous_face = None
     cap = cv2.VideoCapture(camera)
     try:
         if not cap.isOpened():
@@ -65,6 +76,7 @@ def run(model, camera, alarm=None, snapshot=None):
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
             boxes = faces.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5, minSize=(25, 25))
             predictions = None
+            face = None
             if len(boxes):
                 face = max(boxes, key=lambda box: box[2] * box[3])
                 crops = eye_pair(gray, face, (left, right))
@@ -74,11 +86,17 @@ def run(model, camera, alarm=None, snapshot=None):
                 cv2.rectangle(frame, (x, y), (x + w, y + h), (100, 100, 100), 1)
 
             previous = score
+            if (face is not None and previous_face is not None
+                    and not same_face_region(previous_face, face)):
+                score = 0
             score, state = update_score(score, predictions)
+            previous_face = face
             alert = score > THRESHOLD
             if alert:
                 h, w = gray.shape
                 cv2.rectangle(frame, (0, 0), (w - 1, h - 1), (0, 0, 255), 8)
+            cv2.putText(frame, f"{state}   Score {score}", (12, gray.shape[0] - 18),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2, cv2.LINE_AA)
             if previous <= THRESHOLD < score:
                 if alarm is not None:
                     alarm.play()
@@ -87,8 +105,6 @@ def run(model, camera, alarm=None, snapshot=None):
             elif previous > THRESHOLD >= score and alarm is not None:
                 alarm.stop()
 
-            cv2.putText(frame, f"{state}   Score {score}", (12, gray.shape[0] - 18),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2, cv2.LINE_AA)
             cv2.imshow("Eye state", frame)
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 break
