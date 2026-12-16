@@ -1,119 +1,43 @@
-# 💤 Drowsiness Detection using OpenCV  
-Modern real-time eye-tracking system that detects signs of drowsiness using **OpenCV**, **dlib**, and **facial landmark analysis**.
+# Eye closure detection with OpenCV and Keras
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3.9+-blue" />
-  <img src="https://img.shields.io/badge/OpenCV-Real--Time-green" />
-  <img src="https://img.shields.io/badge/Computer%20Vision-Active-orange" />
-  <img src="https://img.shields.io/badge/Status-Stable-brightgreen" />
-</p>
+This webcam experiment tracks the largest face in view. OpenCV Haar cascades locate the face and two eye crops. A convolutional network classifies each 24 × 24 grayscale crop as closed or open.
 
-A modern, lightweight project built to monitor eye state in live video and alert the user if they are becoming drowsy.
+The score rises by one when both eyes look closed and falls by one toward zero otherwise. If either eye is missing, the demo shows **Unknown** and clears the score. Crossing above 15 triggers a red border and plays [the alarm](alarm.wav) once. The threshold counts frames, so its duration depends on the camera and computer.
 
----
+This is a classroom experiment. Lighting, glasses, head pose and missed detections can change the output. Do not rely on it for driving or other safety-critical decisions.
 
-## ⭐ Overview  
-This project continuously tracks **eye landmarks** and calculates the **Eye Aspect Ratio (EAR)**.  
-If your eyes remain closed beyond a threshold, an **alert is triggered**.
+## Get started
 
-This is widely used in:
-- Driver fatigue detection  
-- Long work-session monitoring  
-- Safety-critical environments  
+Use Python 3.11 in a fresh environment. From the repository root on macOS or Linux, run the following commands.
 
----
-
-## 🚀 Features  
-- Real-time face and eye detection  
-- EAR-based drowsiness calculation  
-- Alarm trigger when drowsiness is detected  
-- Fast and efficient OpenCV pipeline  
-- Works on any machine with a webcam  
-
----
-
-## 🧠 Technical Highlights  
-- **68-point facial landmark detection** via dlib  
-- EAR computed through vertical/horizontal eye distance ratios  
-- Continuous frame-based monitoring  
-- Threshold-based sleep detection  
-- Small, high-performance codebase  
-
----
-
-## 📂 Project Structure  
-```
-📦 Drowsiness-Detection-OpenCV
- ┣ 📜 main.py
- ┣ 📜 detector.py
- ┣ 📜 utils.py
- ┣ 📁 models/
- ┣ 📁 assets/
- ┗ 📜 README.md
-```
-
----
-
-## 🛠 Installation  
-
-### 1. Install dependencies  
 ```bash
-pip install opencv-python dlib numpy scipy imutils playsound
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
 ```
 
-You may also need **cmake** installed for dlib depending on OS.
+The tests use synthetic images and a simulated camera. The [cascades](haar%20cascade%20files/) and alarm are included. Training images and the trained classifier are separate inputs.
 
-### 2. Run the application  
+## Train on eye crops
+
+Provide labeled images in these four folders. Keep validation subjects separate from training subjects when possible.
+
+| Split | Closed eyes | Open eyes |
+| --- | --- | --- |
+| Training | `data/train/Closed/` | `data/train/Open/` |
+| Validation | `data/valid/Closed/` | `data/valid/Open/` |
+
+Run `python model.py` for 15 epochs or `python model.py --epochs 1` to check the pipeline. The [training script](model.py) creates `models/cnnCat2.keras`. Pass `--data` for another dataset location or `--output` for another model path.
+
+## Run the demo
+
 ```bash
-python main.py
+python drowsinessdetection.py
 ```
 
-Make sure your webcam is active.
+- Press **q** in the video window to quit. Use `--camera 1` to select another device or `--mute` to disable audio.
+- To use an existing trusted model, pass `--model path/to/model.keras`. Compatible legacy `models/cnnCat2.h5` and `models/cnncat2.h5` files are detected automatically. Inputs must be grayscale, 24 × 24, scaled to 0–1. The output order is closed, open.
+- By default, [the demo](drowsinessdetection.py) processes frames locally without saving them. To keep the most recent alert image, opt in with `--snapshot image.jpg`. Each new alert replaces that file.
 
----
-
-## 📸 Output Screenshots  
-Place your screenshots inside a folder like:
-
-```
-📁 output/
-   ┣ output1.png
-   ┗ output2.png
-```
-
-Then reference them:
-
-```markdown
-![Detection Screenshot](./output/output1.png)
-![Alert Trigger Screenshot](./output/output2.png)
-```
-
----
-
-## 🎯 Use Cases  
-- Driver assistance systems  
-- Monitoring during long study/work sessions  
-- Smart fatigue-aware automation  
-
----
-
-## 🧩 Tech Stack  
-| Component | Technology |
-|----------|------------|
-| Video Processing | OpenCV |
-| Landmark Detection | dlib |
-| Math Utils | NumPy, SciPy |
-| Audio Alert | playsound |
-| App Logic | Python |
-
----
-
-## 🤝 Contributing  
-Pull requests and improvements are welcome.  
-Let’s build better fatigue detection systems together.
-
----
-
-## 📜 License  
-MIT License
-
+[MIT license](LICENSE)
