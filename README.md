@@ -6,6 +6,19 @@ The score rises by one when both eyes look closed and falls by one toward zero o
 
 This is a classroom experiment. Lighting, glasses, head pose and missed detections can change the output. Do not rely on it for driving or other safety-critical decisions.
 
+## Sample output
+
+![Simulated eye closure demo. The score rises while both eyes are closed, the red border appears at 16, and the warning clears as the score falls.](demo/eye-closure.gif)
+
+This recording runs the OpenCV display and alert logic with illustrated frames and simulated classifier predictions. The GIF shows the visual warning. The alarm was checked with a simulated audio player.
+
+| Eye state | Score | Visual warning |
+| --- | ---: | --- |
+| Open | 0 | Off |
+| Closed | 15 | Off |
+| Closed | 16 | Red border |
+| Open again | 15 | Off |
+
 ## Get started
 
 Use Python 3.11 in a fresh environment. From the repository root on macOS or Linux, run the following commands.
